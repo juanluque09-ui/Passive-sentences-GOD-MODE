@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>B2 Passive Voice Arcade Trainer – Expanded Edition</title>
+  <style>
+    :root{
+      --bg:#f7fbff;
+      --bg2:#eef6ff;
+      --panel:#ffffffee;
+      --line:#cfe3ff;
+      --text:#16324f;
+      --muted:#5c7895;
+      --blue:#4da3ff;
+      --purple:#9b7bff;
+      --pink:#ff8fcf;
+      --green:#3ccf91;
+      --red:#ff6f7d;
+      --gold:#ffcc66;
+      --shadow:0 12px 30px rgba(71,120,176,.16);
+      --radius:20px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --sans: Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family:var(--sans);
+      color:var(--text);
+      background:
+        radial-gradient(circle at 15% 15%, rgba(155,123,255,.18), transparent 30%),
+        radial-gradient(circle at 85% 20%, rgba(77,163,255,.18), transparent 35%),
+        radial-gradient(circle at 50% 100%, rgba(255,143,207,.12), transparent 35%),
+        linear-gradient(180deg, var(--bg), var(--bg2));
+      min-height:100vh;
+    }
+    .wrap{max-width:1200px; margin:0 auto; padding:20px}
+    .topbar{
+      display:flex; justify-content:space-between; align-items:flex-start; gap:16px; flex-wrap:wrap;
+      margin-bottom:14px;
+    }
+    h1{margin:0; font-size:clamp(1.6rem, 2.6vw, 2.4rem)}
+    .subtitle{margin-top:8px; color:var(--muted); max-width:820px; line-height:1.45}
+    .badgeRow{display:flex; gap:8px; flex-wrap:wrap; align-items:center}
+    .chip{
+      display:inline-flex; align-items:center; gap:8px; padding:8px 12px; border-radius:999px;
+      background:#fff; border:1px solid var(--line); box-shadow:var(--shadow); font-size:.82rem;
+    }
+    .pixel{width:10px; height:10px; border-radius:3px; background:linear-gradient(180deg,var(--blue),var(--purple))}
+    .layout{display:grid; grid-template-columns:1.45fr .9fr; gap:16px}
+    @media (max-width:980px){.layout{grid-template-columns:1fr}}
+    .card{
+      background:var(--panel); border:1px solid var(--line); border-radius:var(--radius);
+      box-shadow:var(--shadow); overflow:hidden;
+    }
+    .cardHead{
+      padding:14px 16px; display:flex; justify-content:space-between; align-items:center; gap:8px;
+      background:linear-gradient(90deg, rgba(77,163,255,.12), rgba(155,123,255,.12)); border-bottom:1px solid var(--line);
+    }
+    .cardHead h2{margin:0; font-size:1rem}
+    .body{padding:16px}
+    .controls{display:grid; grid-template-columns:repeat(4, minmax(140px, 1fr)); gap:10px; margin-bottom:12px}
+    @media (max-width:760px){.controls{grid-template-columns:1fr 1fr}}
+    label{font-size:.78rem; color:var(--muted); display:block; margin-bottom:4px}
+    select, button, textarea, input{
+      width:100%; border:1px solid var(--line); border-radius:14px; padding:10px 12px; font:inherit;
+      color:var(--text); background:#fff;
+    }
+    textarea{min-height:110px; resize:vertical; line-height:1.45}
+    select:focus, textarea:focus, input:focus{outline:none; border-color:var(--blue); box-shadow:0 0 0 4px rgba(77,163,255,.16)}
+    button{
+      cursor:pointer; font-weight:700; border:none;
+      background:linear-gradient(180deg, var(--blue), var(--purple)); color:white; box-shadow:0 10px 20px rgba(77,163,255,.22)
+    }
+    button:hover{filter:brightness(1.04)}
+    button.secondary{background:#fff; color:var(--text); border:1px solid var(--line); box-shadow:none}
+    button.ghost{background:linear-gradient(180deg, #fff, #f9fbff); color:var(--text); border:1px solid var(--line); box-shadow:none}
+    button.warn{background:linear-gradient(180deg, var(--pink), var(--red))}
+    .buttonRow{display:grid; grid-template-columns:repeat(6,1fr); gap:10px; margin:12px 0}
+    @media (max-width:760px){.buttonRow{grid-template-columns:1fr 1fr 1fr}}
+    .stats{display:grid; grid-template-columns:repeat(6,1fr); gap:10px; margin:12px 0}
+    @media (max-width:760px){.stats{grid-template-columns:1fr 1fr 1fr}}
+    .stat{background:#fff; border:1px solid var(--line); border-radius:16px; padding:12px; text-align:center}
+    .stat .n{font-size:1.2rem; font-weight:900; font-family:var(--mono)}
+    .stat .t{font-size:.76rem; color:var(--muted)}
+    .promptBox{border:1px solid var(--line); border-radius:18px; background:linear-gradient(180deg, #fff, #f9fcff); padding:14px}
+    .modeTag{display:inline-flex; align-items:center; gap:8px; font-size:.8rem; padding:6px 10px; border-radius:999px; background:#eef6ff; border:1px solid var(--line)}
+    .promptText{font-size:1.08rem; margin:12px 0 0; line-height:1.5}
+    .helper{font-size:.82rem; color:var(--muted); margin-top:10px}
+    .hint,.feedback,.solutions,.scoreScreen{display:none; margin-top:12px; border-radius:16px; padding:12px; border:1px solid var(--line); background:#fff}
+    .hint{background:#fff9ea; border-color:#ffe1a6}
+    .feedback.good{background:#effff7; border-color:#98ebc3}
+    .feedback.bad{background:#fff2f4; border-color:#ffbcc4}
+    .solutions .sol{padding:10px; border:1px dashed var(--line); border-radius:12px; margin-top:8px; background:#fbfdff}
+    .small{font-size:.82rem; color:var(--muted); line-height:1.45}
+    details{border-top:1px solid var(--line)}
+    details summary{padding:14px 16px; cursor:pointer; font-weight:800}
+    details .content{padding:0 16px 16px}
+    code{font-family:var(--mono); background:#f1f7ff; padding:2px 6px; border-radius:8px}
+    ul{padding-left:20px}
+    .pill{padding:6px 10px; border-radius:999px; background:#fff; border:1px solid var(--line); font-size:.8rem}
+    .timerBar{height:10px; background:#edf4ff; border-radius:999px; overflow:hidden; margin-top:10px; border:1px solid var(--line)}
+    .timerFill{height:100%; width:100%; background:linear-gradient(90deg, var(--green), var(--gold), var(--red)); transition:width 1s linear}
+    .hidden{display:none !important}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <div>
+        <h1>Passive Voice Arcade Trainer – Expanded Edition</h1>
+        <div class="subtitle">Practise <strong>passive with two objects</strong> and <strong>passive with reporting verbs</strong> for B2. This version includes <strong>70+ sentences</strong>, a <strong>10-question exam mode</strong>, an optional <strong>timer</strong>, a <strong>teacher mode</strong>, and smarter feedback.</div>
+      </div>
+      <div class="badgeRow">
+        <div class="chip"><span class="pixel"></span> Arcade</div>
+        <div class="chip">B2 Focus</div>
+        <div class="chip">70+ items</div>
+      </div>
+    </div>
+
+    <div class="layout">
+      <section class="card">
+        <div class="cardHead">
+          <h2>🎮 Trainer</h2>
+          <div class="pill" id="liveModeLabel">Mode: Mixed</div>
+        </div>
+        <div class="body">
+          <div class="controls">
+            <div>
+              <label for="mode">Sentence mode</label>
+              <select id="mode">
+                <option value="mixed">Mixed challenge</option>
+                <option value="twoObjects">Two objects only</option>
+                <option value="reporting">Reporting verbs only</option>
+              </select>
+            </div>
+            <div>
+              <label for="difficulty">Difficulty</label>
+              <select id="difficulty">
+                <option value="easy">Easy</option>
+                <option value="standard" selected>Standard</option>
+                <option value="spicy">Spicy</option>
+              </select>
+            </div>
+            <div>
+              <label for="gameType">Play style</label>
+              <select id="gameType">
+                <option value="practice" selected>Practice mode</option>
+                <option value="exam">Exam mode (10)</option>
+              </select>
+            </div>
+            <div>
+              <label for="timerSelect">Timer</label>
+              <select id="timerSelect">
+                <option value="0" selected>No timer</option>
+                <option value="120">2 minutes</option>
+                <option value="180">3 minutes</option>
+                <option value="300">5 minutes</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="controls">
+            <div>
+              <label for="strict">Marking</label>
+              <select id="strict">
+                <option value="lenient" selected>Lenient</option>
+                <option value="strict">Strict</option>
+              </select>
+            </div>
+            <div>
+              <label for="teacherMode">Teacher mode</label>
+              <select id="teacherMode">
+                <option value="off" selected>Off</option>
+                <option value="on">On (hide answers)</option>
+              </select>
+            </div>
+            <div>
+              <label for="soundMode">Motivation</label>
+              <select id="soundMode">
+                <option value="on" selected>Positive messages</option>
+                <option value="off">Quiet mode</option>
+              </select>
+            </div>
+            <div>
+              <label>&nbsp;</label>
+              <button id="applyBtn">Start / Apply</button>
+            </div>
+          </div>
+
+          <div class="stats">
+            <div class="stat"><div class="n" id="score">0</div><div class="t">Score</div></div>
+            <div class="stat"><div class="n" id="streak">0</div><div class="t">Streak</div></div>
+            <div class="stat"><div class="n" id="progress">1/10</div><div class="t">Progress</div></div>
+            <div class="stat"><div class="n" id="accuracy">0%</div><div class="t">Accuracy</div></div>
+            <div class="stat"><div class="n" id="timerText">—</div><div class="t">Timer</div></div>
+            <div class="stat"><div class="n" id="bankSize">72</div><div class="t">Sentences</div></div>
+          </div>
+
+          <div id="timerWrap" class="hidden">
+            <div class="timerBar"><div class="timerFill" id="timerFill"></div></div>
+          </div>
+
+          <div class="promptBox">
+            <div class="modeTag" id="taskTag">Mixed</div>
+            <p class="promptText" id="prompt">Press <strong>Start / Apply</strong> to begin.</p>
+            <div class="helper" id="goalText">Write the passive transformation. For two-object sentences, write both passive versions whenever possible.</div>
+            <div class="hint" id="hintBox"></div>
+          </div>
+
+          <div style="margin-top:12px">
+            <label for="answerBox">Your answer</label>
+            <textarea id="answerBox" placeholder="Type here. Use full stops. Ctrl/Cmd + Enter = check."></textarea>
+            <div class="small">Tip: in two-object sentences, the best answer often includes <strong>two passive versions</strong>. In reporting structures, choose either <strong>It is said that...</strong> or <strong>Subject is believed to...</strong>.</div>
+          </div>
+
+          <div class="buttonRow">
+            <button class="secondary" id="hintBtn">Hint</button>
+            <button class="secondary" id="showBtn">Show answers</button>
+            <button class="ghost" id="prevBtn">Previous</button>
+            <button class="ghost" id="nextBtn">Next</button>
+            <button id="checkBtn">Check</button>
+            <button class="warn" id="resetBtn">Reset</button>
+          </div>
+
+          <div class="feedback" id="feedbackBox"></div>
+          <div class="solutions" id="solutionsBox"></div>
+          <div class="scoreScreen" id="scoreScreen"></div>
+        </div>
+      </section>
+
+      <aside class="card">
+        <div class="cardHead">
+          <h2>📚 Grammar + Exam Tips</h2>
+          <div class="pill">Cheat sheet</div>
+        </div>
+        <details open>
+          <summary>1) Passive with two objects</summary>
+          <div class="content small">
+            <p>With verbs such as <code>give</code>, <code>send</code>, <code>offer</code>, <code>show</code>, <code>tell</code>, <code>lend</code>, <code>promise</code> and <code>pay</code>, we can usually make <strong>two passive sentences</strong>.</p>
+            <ul>
+              <li><code>She was sent a message.</code></li>
+              <li><code>A message was sent to her.</code></li>
+            </ul>
+            <p>Both are correct. The version with the <strong>person as the subject</strong> is often more natural.</p>
+          </div>
+        </details>
+        <details>
+          <summary>2) Passive with reporting verbs</summary>
+          <div class="content small">
+            <p>Use these structures to sound more formal and impersonal:</p>
+            <ul>
+              <li><code>It is said that the company will close.</code></li>
+              <li><code>The company is said to close.</code> / <code>The company is said to be closing.</code></li>
+              <li><code>The suspect is believed to have left.</code></li>
+            </ul>
+            <p>Use <code>to have + past participle</code> when the action happened earlier.</p>
+          </div>
+        </details>
+        <details>
+          <summary>3) B2 exam advice</summary>
+          <div class="content small">
+            <ul>
+              <li>Keep the original tense or time reference.</li>
+              <li>Do not force ugly passives if a natural version exists.</li>
+              <li>Use reporting passives in essays, reports and articles.</li>
+              <li>In formal tasks, passive helps you focus on results, not on the doer.</li>
+            </ul>
+          </div>
+        </details>
+      </aside>
+    </div>
+  </div>
+
+<script>
+const BANK = {
+  twoObjects: [
+    {id:"2o-01", level:1, prompt:"They sent her a confirmation email.", hint:"Write both passive versions if possible.", solutions:{natural:["She was sent a confirmation email."], alt:["A confirmation email was sent to her."]}, note:"The person-subject version is usually more natural."},
+    {id:"2o-02", level:1, prompt:"The school offered him a scholarship.", hint:"Use: He was offered... / A scholarship was offered...", solutions:{natural:["He was offered a scholarship."], alt:["A scholarship was offered to him."]}, note:"Both are correct."},
+    {id:"2o-03", level:1, prompt:"Someone taught us Spanish at primary school.", hint:"Past simple passive.", solutions:{natural:["We were taught Spanish at primary school."], alt:["Spanish was taught to us at primary school."]}, note:"The passive sounds natural when the teacher is unknown."},
+    {id:"2o-04", level:2, prompt:"They have given the winner a trophy.", hint:"Present perfect passive.", solutions:{natural:["The winner has been given a trophy."], alt:["A trophy has been given to the winner."]}, note:"Keep the perfect form."},
+    {id:"2o-05", level:2, prompt:"The company will pay her a bonus next month.", hint:"Future passive: will be + past participle.", solutions:{natural:["She will be paid a bonus next month."], alt:["A bonus will be paid to her next month."]}, note:"Both are fine."},
+    {id:"2o-06", level:2, prompt:"They are showing the visitors the new labs.", hint:"Continuous passive: are being shown.", solutions:{natural:["The visitors are being shown the new labs."], alt:["The new labs are being shown to the visitors."]}, note:"Use 'being shown'."},
+    {id:"2o-07", level:3, prompt:"They had promised her a refund, but it never arrived.", hint:"Past perfect passive.", solutions:{natural:["She had been promised a refund, but it never arrived."], alt:["A refund had been promised to her, but it never arrived."]}, note:"Good exam-style contrast."},
+    {id:"2o-08", level:3, prompt:"The coach is going to lend him some equipment.", hint:"be going to passive.", solutions:{natural:["He is going to be lent some equipment."], alt:["Some equipment is going to be lent to him."]}, note:"Yes, 'lent'."},
+    {id:"2o-09", level:3, prompt:"They should have told us the truth earlier.", hint:"Modal perfect passive.", solutions:{natural:["We should have been told the truth earlier."], alt:["The truth should have been told to us earlier."]}, note:"Classic B2 structure."},
+    {id:"2o-10", level:4, prompt:"They might send you the results by Friday.", hint:"Use might be sent.", solutions:{natural:["You might be sent the results by Friday."], alt:["The results might be sent to you by Friday."]}, note:"Keep the modal."},
+    {id:"2o-11", level:4, prompt:"They are going to show the students their exam papers after marking.", hint:"Two valid passives.", solutions:{natural:["The students are going to be shown their exam papers after marking."], alt:["Their exam papers are going to be shown to the students after marking."]}, note:"Watch word order."},
+    {id:"2o-12", level:5, prompt:"They had been sending the clients weekly updates for months.", hint:"A very literal passive sounds ugly. A natural rephrase can be accepted.", solutions:{natural:["The clients had been receiving weekly updates for months."], alt:["Weekly updates had been sent to the clients for months."], extra:["Weekly updates had been being sent to the clients for months."]}, note:"Naturalness matters."},
+    {id:"2o-13", level:1, prompt:"They gave the students extra homework.", hint:"Think of the person and the thing.", solutions:{natural:["The students were given extra homework."], alt:["Extra homework was given to the students."]}, note:"Both correct."},
+    {id:"2o-14", level:1, prompt:"The teacher sent us the answers by email.", hint:"Past simple passive.", solutions:{natural:["We were sent the answers by email."], alt:["The answers were sent to us by email."]}, note:"Both acceptable."},
+    {id:"2o-15", level:1, prompt:"The company offered her a new position.", hint:"Use offered in the passive.", solutions:{natural:["She was offered a new position."], alt:["A new position was offered to her."]}, note:"Common business English structure."},
+    {id:"2o-16", level:1, prompt:"They showed the tourists the old castle.", hint:"Write two versions.", solutions:{natural:["The tourists were shown the old castle."], alt:["The old castle was shown to the tourists."]}, note:"Natural with either focus."},
+    {id:"2o-17", level:1, prompt:"Someone taught him French when he was young.", hint:"Past passive with taught.", solutions:{natural:["He was taught French when he was young."], alt:["French was taught to him when he was young."]}, note:"Very common exam pattern."},
+    {id:"2o-18", level:2, prompt:"They promised the workers a pay rise.", hint:"Passive of promise.", solutions:{natural:["The workers were promised a pay rise."], alt:["A pay rise was promised to the workers."]}, note:"Both possible."},
+    {id:"2o-19", level:2, prompt:"The manager told us the news yesterday.", hint:"Passive of tell.", solutions:{natural:["We were told the news yesterday."], alt:["The news was told to us yesterday."]}, note:"The second version is grammatical but less natural."},
+    {id:"2o-20", level:2, prompt:"They lent her some money for the trip.", hint:"Use lent.", solutions:{natural:["She was lent some money for the trip."], alt:["Some money was lent to her for the trip."]}, note:"Keep the past form lent."},
+    {id:"2o-21", level:2, prompt:"The school awarded him a special prize.", hint:"Use awarded in passive.", solutions:{natural:["He was awarded a special prize."], alt:["A special prize was awarded to him."]}, note:"Formal and useful for articles/reports."},
+    {id:"2o-22", level:2, prompt:"They brought the guests some drinks.", hint:"Past passive with brought.", solutions:{natural:["The guests were brought some drinks."], alt:["Some drinks were brought to the guests."]}, note:"Both are good."},
+    {id:"2o-23", level:2, prompt:"The professor sent the class a detailed report.", hint:"Passive with class as receiver.", solutions:{natural:["The class was sent a detailed report."], alt:["A detailed report was sent to the class."]}, note:"Useful academic context."},
+    {id:"2o-24", level:3, prompt:"Someone wrote me a strange message last night.", hint:"Passive of write.", solutions:{natural:["I was written a strange message last night."], alt:["A strange message was written to me last night."], extra:["I was sent a strange message last night."]}, note:"The literal passive is possible but not very natural."},
+    {id:"2o-25", level:2, prompt:"They offered the team new equipment.", hint:"Two passives possible.", solutions:{natural:["The team was offered new equipment."], alt:["New equipment was offered to the team."]}, note:"Both correct."},
+    {id:"2o-26", level:2, prompt:"The coach gave the players useful advice.", hint:"Advice cannot be pluralised here.", solutions:{natural:["The players were given useful advice."], alt:["Useful advice was given to the players."]}, note:"No 'advices'. English behaves badly sometimes."},
+    {id:"2o-27", level:2, prompt:"The company promised the customers a refund.", hint:"Use promised.", solutions:{natural:["The customers were promised a refund."], alt:["A refund was promised to the customers."]}, note:"Business English favourite."},
+    {id:"2o-28", level:2, prompt:"They showed the visitors the science labs.", hint:"Two passives.", solutions:{natural:["The visitors were shown the science labs."], alt:["The science labs were shown to the visitors."]}, note:"Straightforward transformation."},
+    {id:"2o-29", level:3, prompt:"Someone sent her a mysterious package.", hint:"Past passive with sent.", solutions:{natural:["She was sent a mysterious package."], alt:["A mysterious package was sent to her."]}, note:"Classic double-object passive."},
+    {id:"2o-30", level:3, prompt:"They taught the children basic programming skills.", hint:"Passive of taught.", solutions:{natural:["The children were taught basic programming skills."], alt:["Basic programming skills were taught to the children."]}, note:"Both work well."},
+    {id:"2o-31", level:3, prompt:"The organisers offered the winner a free trip.", hint:"Future? No, just past offered.", solutions:{natural:["The winner was offered a free trip."], alt:["A free trip was offered to the winner."]}, note:"Easy to mark in class."},
+    {id:"2o-32", level:3, prompt:"They gave the journalist exclusive information.", hint:"Passive with information.", solutions:{natural:["The journalist was given exclusive information."], alt:["Exclusive information was given to the journalist."]}, note:"Information is uncountable."},
+    {id:"2o-33", level:3, prompt:"The guide told us an interesting story.", hint:"Passive of tell again.", solutions:{natural:["We were told an interesting story."], alt:["An interesting story was told to us."]}, note:"Both correct."},
+    {id:"2o-34", level:3, prompt:"They will send the participants the schedule tomorrow.", hint:"Future passive.", solutions:{natural:["The participants will be sent the schedule tomorrow."], alt:["The schedule will be sent to the participants tomorrow."]}, note:"Nice future practice."},
+    {id:"2o-35", level:3, prompt:"The museum showed the visitors a rare painting.", hint:"Choose your focus.", solutions:{natural:["The visitors were shown a rare painting."], alt:["A rare painting was shown to the visitors."]}, note:"Both acceptable."},
+    {id:"2o-36", level:4, prompt:"Someone promised me a better opportunity.", hint:"Passive of promise.", solutions:{natural:["I was promised a better opportunity."], alt:["A better opportunity was promised to me."]}, note:"Both valid."},
+    {id:"2o-37", level:4, prompt:"They have offered the candidate a permanent contract.", hint:"Present perfect passive.", solutions:{natural:["The candidate has been offered a permanent contract."], alt:["A permanent contract has been offered to the candidate."]}, note:"Keep the perfect form."}
+  ],
+  reporting: [
+    {id:"r-01", level:1, prompt:"People say that the new headteacher is very strict.", hint:"Try both patterns if you can.", solutions:{natural:["It is said that the new headteacher is very strict."], alt:["The new headteacher is said to be very strict."]}, note:"Both standard."},
+    {id:"r-02", level:1, prompt:"They believe the company is hiding information.", hint:"Use: is believed to be + -ing.", solutions:{natural:["The company is believed to be hiding information."], alt:["It is believed that the company is hiding information."]}, note:"Formal reporting style."},
+    {id:"r-03", level:2, prompt:"People think the suspect left the country last week.", hint:"Earlier action = to have left.", solutions:{natural:["The suspect is thought to have left the country last week."], alt:["It is thought that the suspect left the country last week."]}, note:"Good use of perfect infinitive."},
+    {id:"r-04", level:2, prompt:"They know she has lived in Dublin for years.", hint:"Two acceptable forms.", solutions:{natural:["She is known to have lived in Dublin for years."], alt:["It is known that she has lived in Dublin for years."], extra:["She is known to live in Dublin." ]}, note:"Meaning may affect choice."},
+    {id:"r-05", level:2, prompt:"They expect the prices will rise soon.", hint:"Use expected to rise.", solutions:{natural:["Prices are expected to rise soon."], alt:["It is expected that prices will rise soon."]}, note:"Very useful in formal writing."},
+    {id:"r-06", level:3, prompt:"People claim that the actor was paid a fortune.", hint:"You may need to have been paid.", solutions:{natural:["It is claimed that the actor was paid a fortune."], alt:["The actor is claimed to have been paid a fortune."]}, note:"News style often uses present reporting about past events."},
+    {id:"r-07", level:3, prompt:"They reported that several flights had been cancelled.", hint:"Past reporting passive.", solutions:{natural:["It was reported that several flights had been cancelled."], alt:["Several flights were reported to have been cancelled."]}, note:"Very strong B2 answer."},
+    {id:"r-08", level:4, prompt:"People consider the plan to be unrealistic.", hint:"Use considered to be.", solutions:{natural:["The plan is considered to be unrealistic."], alt:["It is considered that the plan is unrealistic."]}, note:"The first is more natural."},
+    {id:"r-09", level:4, prompt:"They estimate that the project will cost €2 million.", hint:"Use estimated to cost.", solutions:{natural:["The project is estimated to cost €2 million."], alt:["It is estimated that the project will cost €2 million."]}, note:"Excellent report language."},
+    {id:"r-10", level:5, prompt:"People thought the painting had been stolen, but it was in storage.", hint:"Past belief + earlier action.", solutions:{natural:["The painting was thought to have been stolen, but it was in storage."], alt:["It was thought that the painting had been stolen, but it was in storage."]}, note:"Strong exam sentence."},
+    {id:"r-11", level:1, prompt:"People say that the new stadium will open next year.", hint:"It is said that... / The stadium is said to...", solutions:{natural:["It is said that the new stadium will open next year."], alt:["The new stadium is said to open next year."]}, note:"The that-clause version is often safer."},
+    {id:"r-12", level:2, prompt:"They believe the scientist has discovered a new species.", hint:"Perfect infinitive needed.", solutions:{natural:["The scientist is believed to have discovered a new species."], alt:["It is believed that the scientist has discovered a new species."]}, note:"Use to have discovered."},
+    {id:"r-13", level:2, prompt:"People think the actor is living in London now.", hint:"Try to be living.", solutions:{natural:["The actor is thought to be living in London now."], alt:["It is thought that the actor is living in London now."]}, note:"Continuous idea kept."},
+    {id:"r-14", level:2, prompt:"They know that she speaks four languages.", hint:"Use known to speak.", solutions:{natural:["She is known to speak four languages."], alt:["It is known that she speaks four languages."]}, note:"Nice simple reporting structure."},
+    {id:"r-15", level:2, prompt:"People claim that the painting is worth millions.", hint:"Use claimed to be worth.", solutions:{natural:["The painting is claimed to be worth millions."], alt:["It is claimed that the painting is worth millions."]}, note:"Both work."},
+    {id:"r-16", level:3, prompt:"They reported that the road had been closed.", hint:"Past reporting. Earlier action.", solutions:{natural:["It was reported that the road had been closed."], alt:["The road was reported to have been closed."]}, note:"Very good formal language."},
+    {id:"r-17", level:2, prompt:"People believe the company is losing money.", hint:"Try to be losing.", solutions:{natural:["The company is believed to be losing money."], alt:["It is believed that the company is losing money."]}, note:"Business report style."},
+    {id:"r-18", level:3, prompt:"They expect that the results will be announced tomorrow.", hint:"Subject + be expected to be announced.", solutions:{natural:["The results are expected to be announced tomorrow."], alt:["It is expected that the results will be announced tomorrow."]}, note:"Great exam sentence."},
+    {id:"r-19", level:2, prompt:"People consider the new policy to be unfair.", hint:"Use considered to be unfair.", solutions:{natural:["The new policy is considered to be unfair."], alt:["It is considered that the new policy is unfair."]}, note:"First is more natural."},
+    {id:"r-20", level:3, prompt:"They estimate that the project will cost two million euros.", hint:"Use estimated to cost.", solutions:{natural:["The project is estimated to cost two million euros."], alt:["It is estimated that the project will cost two million euros."]}, note:"Formal writing winner."},
+    {id:"r-21", level:2, prompt:"People say that the restaurant serves the best pizza in town.", hint:"You can use is said to serve.", solutions:{natural:["The restaurant is said to serve the best pizza in town."], alt:["It is said that the restaurant serves the best pizza in town."]}, note:"Both correct."},
+    {id:"r-22", level:3, prompt:"They believe the athlete trained in secret.", hint:"Earlier action = to have trained.", solutions:{natural:["The athlete is believed to have trained in secret."], alt:["It is believed that the athlete trained in secret."]}, note:"Perfect infinitive practice."},
+    {id:"r-23", level:3, prompt:"People think that the writer is working on a new novel.", hint:"Use thought to be working.", solutions:{natural:["The writer is thought to be working on a new novel."], alt:["It is thought that the writer is working on a new novel."]}, note:"Continuous reporting structure."},
+    {id:"r-24", level:2, prompt:"They know that the device was invented in Japan.", hint:"Known to have been invented.", solutions:{natural:["The device is known to have been invented in Japan."], alt:["It is known that the device was invented in Japan."]}, note:"Passive inside passive. Lovely stuff."},
+    {id:"r-25", level:3, prompt:"People claim that the treasure was hidden on the island.", hint:"Use claimed to have been hidden.", solutions:{natural:["The treasure is claimed to have been hidden on the island."], alt:["It is claimed that the treasure was hidden on the island."]}, note:"Perfect infinitive again."},
+    {id:"r-26", level:2, prompt:"They reported that several flights were delayed.", hint:"Reported to be delayed.", solutions:{natural:["Several flights were reported to be delayed."], alt:["It was reported that several flights were delayed."]}, note:"Both work."},
+    {id:"r-27", level:3, prompt:"People believe that the suspect left the country.", hint:"Use believed to have left.", solutions:{natural:["The suspect is believed to have left the country."], alt:["It is believed that the suspect left the country."]}, note:"Strong B2 transformation."},
+    {id:"r-28", level:2, prompt:"They expect that the new law will change many things.", hint:"Expected to change.", solutions:{natural:["The new law is expected to change many things."], alt:["It is expected that the new law will change many things."]}, note:"Very useful for essays."},
+    {id:"r-29", level:2, prompt:"People consider the film to be a masterpiece.", hint:"Use considered to be.", solutions:{natural:["The film is considered to be a masterpiece."], alt:["It is considered that the film is a masterpiece."]}, note:"The first is the natural one."},
+    {id:"r-30", level:2, prompt:"They estimate that the population will grow rapidly.", hint:"Estimated to grow.", solutions:{natural:["The population is estimated to grow rapidly."], alt:["It is estimated that the population will grow rapidly."]}, note:"Perfect for formal reports."},
+    {id:"r-31", level:2, prompt:"People say that the singer lives abroad now.", hint:"Said to live.", solutions:{natural:["The singer is said to live abroad now."], alt:["It is said that the singer lives abroad now."]}, note:"Both accepted."},
+    {id:"r-32", level:2, prompt:"They believe the company will expand soon.", hint:"Believed to expand.", solutions:{natural:["The company is believed to expand soon."], alt:["It is believed that the company will expand soon."], extra:["The company is believed to be about to expand soon."]}, note:"The that-clause version may sound more natural here."},
+    {id:"r-33", level:2, prompt:"People think that the technology will improve education.", hint:"Thought to improve.", solutions:{natural:["The technology is thought to improve education."], alt:["It is thought that the technology will improve education."]}, note:"Both OK."},
+    {id:"r-34", level:3, prompt:"They understand that the meeting was cancelled.", hint:"Understood to have been cancelled.", solutions:{natural:["The meeting is understood to have been cancelled."], alt:["It is understood that the meeting was cancelled."]}, note:"Nice formal register."},
+    {id:"r-35", level:2, prompt:"People say that the castle is haunted.", hint:"Use said to be haunted.", solutions:{natural:["The castle is said to be haunted."], alt:["It is said that the castle is haunted."]}, note:"Classic textbook sentence, but still fun."}
+  ]
+};
+
+const MIXED = [...BANK.twoObjects, ...BANK.reporting];
+const $ = s => document.querySelector(s);
+
+const state = {
+  mode:'mixed', difficulty:'standard', gameType:'practice', strict:'lenient', teacherMode:'off', soundMode:'on',
+  timerSeconds:0, currentList:[], currentIndex:0, score:0, streak:0, attempts:0, correct:0, countdown:null, timeLeft:0
+};
+
+function normalise(s){
+  return (s||'').toLowerCase().replace(/[“”]/g,'"').replace(/[’]/g,"'").replace(/\s+/g,' ').replace(/\s*([.,!?;:])/g,'$1').trim();
+}
+function splitSentences(t){
+  return (t||'').replace(/\n+/g,' ').split(/(?<=[.!?])\s+/).map(x=>x.trim()).filter(Boolean);
+}
+function pool(){
+  if(state.mode==='twoObjects') return BANK.twoObjects.slice();
+  if(state.mode==='reporting') return BANK.reporting.slice();
+  return MIXED.slice();
+}
+function shuffle(arr){
+  const a = arr.slice();
+  for(let i=a.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [a[i],a[j]]=[a[j],a[i]];
+  }
+  return a;
+}
+function buildList(){
+  let items = pool();
+  if(state.difficulty==='easy') items.sort((a,b)=>a.level-b.level);
+  else if(state.difficulty==='spicy') items.sort((a,b)=>b.level-a.level);
+  else items = shuffle(items);
+  if(state.gameType==='exam') items = items.slice(0,10);
+  state.currentList = items;
+  state.currentIndex = 0;
+}
+function currentItem(){ return state.currentList[state.currentIndex]; }
+function isTwoObject(item){ return item.id.startsWith('2o-'); }
+
+function updateStats(){
+  $('#score').textContent = state.score;
+  $('#streak').textContent = state.streak;
+  $('#progress').textContent = `${Math.min(state.currentIndex+1, state.currentList.length)}/${state.currentList.length || 0}`;
+  $('#accuracy').textContent = state.attempts ? `${Math.round((state.correct/state.attempts)*100)}%` : '0%';
+  $('#bankSize').textContent = pool().length;
+}
+
+function render(){
+  const item = currentItem();
+  if(!item){ showScoreScreen(); return; }
+  $('#liveModeLabel').textContent = `Mode: ${state.mode==='mixed' ? 'Mixed' : state.mode==='twoObjects' ? 'Two Objects' : 'Reporting Verbs'}`;
+  $('#taskTag').textContent = isTwoObject(item) ? 'Two objects' : 'Reporting verbs';
+  $('#prompt').textContent = item.prompt;
+  $('#goalText').innerHTML = isTwoObject(item)
+    ? 'Write the passive transformation. For full marks, write <strong>both passive versions</strong> whenever possible.'
+    : 'Write a passive reporting structure with either <strong>It is said that...</strong> or <strong>Subject is believed to...</strong>.';
+  $('#hintBox').style.display='none';
+  $('#hintBox').textContent='';
+  $('#feedbackBox').style.display='none';
+  $('#feedbackBox').className='feedback';
+  $('#solutionsBox').style.display='none';
+  $('#solutionsBox').innerHTML='';
+  $('#scoreScreen').style.display='none';
+  $('#answerBox').value='';
+  updateStats();
+}
+
+function showHint(){
+  const item = currentItem();
+  $('#hintBox').style.display='block';
+  $('#hintBox').innerHTML = `<strong>Hint:</strong> ${item.hint}`;
+}
+
+function scoreAnswer(item, userText){
+  const userSentences = splitSentences(userText).map(normalise);
+  const solutions = [...(item.solutions.natural||[]), ...(item.solutions.alt||[]), ...(item.solutions.extra||[])].map(normalise);
+  const expectsTwo = isTwoObject(item) && item.id !== '2o-12' && item.id !== '2o-19' && item.id !== '2o-24';
+  let matched = 0;
+  const matchedSet = new Set();
+
+  for(const us of userSentences){
+    for(let i=0;i<solutions.length;i++){
+      const sol = solutions[i];
+      if(state.strict==='strict'){
+        if(us===sol){ matchedSet.add(i); }
+      } else {
+        const a = new Set(us.replace(/[^a-z0-9€\s']/g,'').split(' ').filter(Boolean));
+        const b = new Set(sol.replace(/[^a-z0-9€\s']/g,'').split(' ').filter(Boolean));
+        let inter=0; a.forEach(w=>{ if(b.has(w)) inter++; });
+        const overlap = inter / Math.max(5, b.size);
+        const needed = [];
+        if(sol.includes(' to ')) needed.push(' to ');
+        if(sol.includes(' that ')) needed.push(' that ');
+        if(sol.includes(' been ')) needed.push(' been ');
+        if(sol.includes(' being ')) needed.push(' being ');
+        const okNeeded = needed.every(n=>us.includes(n));
+        if(overlap >= 0.66 && okNeeded) matchedSet.add(i);
+      }
+    }
+  }
+  matched = matchedSet.size;
+  const hasEnough = expectsTwo ? (matched >= 2 || (matched >=1 && userSentences.length >=2)) : matched >=1;
+  return {ok:hasEnough, matched, expectsTwo};
+}
+
+function markerHints(text, item){
+  const n = normalise(text);
+  const hints=[];
+  if(!/(\b(am|is|are|was|were|be|been|being)\b)/.test(n)) hints.push('You probably need a form of <code>be</code>.');
+  if(!/(\bgiven\b|\bsent\b|\boffered\b|\bshown\b|\btaught\b|\bpromised\b|\btold\b|\blent\b|\bawarded\b|\bbrought\b|\bwritten\b|\bknown\b|\bbelieved\b|\bthought\b|\bsaid\b|\bclaimed\b|\breported\b|\bexpected\b|\bconsidered\b|\bestimated\b|\bunders tood\b|\bcancelled\b|\binvented\b|\bhidden\b|\bhaunted\b)/.test(n)) hints.push('Check the past participle.');
+  if(!isTwoObject(item) && !(/\bthat\b/.test(n) || /\bto\b\s+(have\b\s+)?(be\b\s+)?[a-z]+/.test(n))) hints.push('Reporting passives usually need <code>that</code> or a <code>to-infinitive</code>.');
+  if(isTwoObject(item) && splitSentences(text).length < 2) hints.push('For full marks, try writing both passive versions.');
+  return hints;
+}
+
+function encouragement(ok){
+  if(state.soundMode==='off') return '';
+  const good = ['Lovely.', 'Nicely done.', 'That works well.', 'Very B2 of you.', 'Strong answer.'];
+  const bad = ['Close, but not quite.', 'Almost there.', 'Not bad, but it needs tweaking.', 'Grammar gym time.', 'One more rep.'];
+  const arr = ok ? good : bad;
+  return arr[Math.floor(Math.random()*arr.length)];
+}
+
+function showSolutions(item){
+  if(state.teacherMode==='on') return;
+  const box = $('#solutionsBox');
+  box.innerHTML='';
+  const groups = [
+    ['Natural', item.solutions.natural || []],
+    ['Alternative', item.solutions.alt || []],
+    ['Extra', item.solutions.extra || []]
+  ];
+  groups.forEach(([label, arr])=>{
+    arr.forEach(s=>{
+      const d = document.createElement('div');
+      d.className='sol';
+      d.innerHTML = `<strong>${label}:</strong> ${s}`;
+      box.appendChild(d);
+    });
+  });
+  const note = document.createElement('div');
+  note.className='small';
+  note.style.marginTop='10px';
+  note.innerHTML = `<strong>Teacher note:</strong> ${item.note}`;
+  box.appendChild(note);
+  box.style.display='block';
+}
+
+function checkAnswer(){
+  const item = currentItem();
+  if(!item) return;
+  const answer = $('#answerBox').value.trim();
+  if(!answer){
+    const box = $('#feedbackBox');
+    box.className='feedback bad';
+    box.style.display='block';
+    box.innerHTML = 'Please write an answer first.';
+    return;
+  }
+  const result = scoreAnswer(item, answer);
+  state.attempts++;
+  const box = $('#feedbackBox');
+  box.style.display='block';
+
+  if(result.ok){
+    state.correct++;
+    state.streak++;
+    const points = state.gameType==='exam' ? 10 : 10 + Math.min(10, state.streak);
+    state.score += points;
+    box.className='feedback good';
+    box.innerHTML = `<strong>✅ Correct.</strong> ${encouragement(true)} <br><span class="small">+${points} points. ${isTwoObject(item) ? 'Good passive handling of two objects.' : 'Good formal reporting structure.'}</span>`;
+  } else {
+    state.streak = 0;
+    box.className='feedback bad';
+    const hints = markerHints(answer, item);
+    box.innerHTML = `<strong>❌ Not accepted.</strong> ${encouragement(false)}<br><span class="small">${hints.join(' ') || 'Check the structure and tense.'}</span>`;
+  }
+  showSolutions(item);
+  updateStats();
+}
+
+function nextItem(){
+  if(state.currentIndex < state.currentList.length - 1){
+    state.currentIndex++;
+    render();
+  } else {
+    showScoreScreen();
+  }
+}
+function prevItem(){
+  if(state.currentIndex > 0){ state.currentIndex--; render(); }
+}
+
+function resetGame(){
+  stopTimer();
+  state.score=0; state.streak=0; state.attempts=0; state.correct=0; state.currentIndex=0;
+  buildList();
+  startTimerIfNeeded();
+  render();
+}
+
+function applySettings(){
+  state.mode = $('#mode').value;
+  state.difficulty = $('#difficulty').value;
+  state.gameType = $('#gameType').value;
+  state.strict = $('#strict').value;
+  state.teacherMode = $('#teacherMode').value;
+  state.soundMode = $('#soundMode').value;
+  state.timerSeconds = parseInt($('#timerSelect').value,10);
+  resetGame();
+}
+
+function showScoreScreen(){
+  stopTimer();
+  $('#scoreScreen').style.display='block';
+  const percentage = state.gameType==='exam' ? state.score : Math.round((state.correct/Math.max(1,state.attempts))*100);
+  const label = state.gameType==='exam'
+    ? (state.score >= 85 ? 'Excellent' : state.score >= 65 ? 'Very good' : state.score >= 50 ? 'Passable' : 'Needs more practice')
+    : (percentage >= 85 ? 'Excellent' : percentage >= 65 ? 'Very good' : percentage >= 50 ? 'Decent practice' : 'More reps needed');
+  $('#scoreScreen').innerHTML = `
+    <h3 style="margin:0 0 8px">🏁 ${state.gameType==='exam' ? 'Exam finished' : 'Session finished'}</h3>
+    <div class="small">
+      <p><strong>Final score:</strong> ${state.score}</p>
+      <p><strong>Accuracy:</strong> ${state.attempts ? Math.round((state.correct/state.attempts)*100) : 0}%</p>
+      <p><strong>Result:</strong> ${label}</p>
+      <p><strong>Teacher comment:</strong> ${state.correct >= Math.ceil(state.currentList.length*0.7) ? 'Your passive structures are in good shape.' : 'You need more work with tense control and formal transformations.'}</p>
+    </div>
+  `;
+}
+
+function startTimerIfNeeded(){
+  stopTimer();
+  if(!state.timerSeconds){
+    $('#timerWrap').classList.add('hidden');
+    $('#timerText').textContent='—';
+    return;
+  }
+  $('#timerWrap').classList.remove('hidden');
+  state.timeLeft = state.timerSeconds;
+  updateTimerUI();
+  state.countdown = setInterval(()=>{
+    state.timeLeft--;
+    updateTimerUI();
+    if(state.timeLeft <= 0){
+      stopTimer();
+      showScoreScreen();
+    }
+  },1000);
+}
+function stopTimer(){
+  if(state.countdown){ clearInterval(state.countdown); state.countdown=null; }
+}
+function updateTimerUI(){
+  const mins = Math.floor(state.timeLeft/60).toString().padStart(2,'0');
+  const secs = (state.timeLeft%60).toString().padStart(2,'0');
+  $('#timerText').textContent = `${mins}:${secs}`;
+  const pct = Math.max(0, (state.timeLeft/state.timerSeconds)*100);
+  $('#timerFill').style.width = `${pct}%`;
+}
+
+$('#applyBtn').addEventListener('click', applySettings);
+$('#hintBtn').addEventListener('click', showHint);
+$('#showBtn').addEventListener('click', ()=> showSolutions(currentItem()));
+$('#prevBtn').addEventListener('click', prevItem);
+$('#nextBtn').addEventListener('click', nextItem);
+$('#checkBtn').addEventListener('click', checkAnswer);
+$('#resetBtn').addEventListener('click', resetGame);
+
+document.addEventListener('keydown', (e)=>{
+  const ae = document.activeElement;
+  const typing = ae && (ae.tagName==='TEXTAREA' || ae.tagName==='INPUT' || ae.tagName==='SELECT');
+  if((e.ctrlKey || e.metaKey) && e.key==='Enter'){
+    e.preventDefault();
+    checkAnswer();
+    return;
+  }
+  if(typing) return;
+  if(e.key.toLowerCase()==='n') nextItem();
+  if(e.key.toLowerCase()==='h') showHint();
+});
+
+buildList();
+updateStats();
+render();
+</script>
+</body>
+</html>
